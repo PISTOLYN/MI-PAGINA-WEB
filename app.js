@@ -371,10 +371,8 @@ renderGallery();
 renderVideos();
 startGame();
 
-// Minijuegos nuevos: ambos utilizan el personaje del logo oficial t.png.
+// Juego: Corre y Brinca con el fondo fotográfico del repositorio.
 (() => {
-  const character = new Image();
-  character.src = "t.png";
   const makeGame = (canvasId, scoreId, messageId) => {
     const canvas = document.getElementById(canvasId);
     if (!canvas) return null;
@@ -383,28 +381,8 @@ startGame();
       width: canvas.width, height: canvas.height, raf: 0, last: 0, score: 0, running: false };
   };
   const runner = makeGame("runnerCanvas", "runnerScore", "runnerMessage");
-  const catcher = makeGame("catchCanvas", "catchScore", "catchMessage");
-  if (!runner || !catcher) return;
+  if (!runner) return;
 
-  function drawCharacter(ctx, x, y, w, h) {
-    if (character.complete && character.naturalWidth) {
-      ctx.drawImage(character, x, y, w, h);
-    } else {
-      ctx.fillStyle = "#7b2bd1"; ctx.beginPath(); ctx.arc(x+w/2,y+h/2,Math.min(w,h)/2,0,Math.PI*2); ctx.fill();
-      ctx.fillStyle="#fff"; ctx.font="bold 13px sans-serif"; ctx.textAlign="center"; ctx.fillText("DL",x+w/2,y+h/2+5);
-    }
-  }
-  function scene(g, ground=250) {
-    const c=g.ctx,w=g.width,h=g.height;
-    c.clearRect(0,0,w,h);
-    const sky=c.createLinearGradient(0,0,0,h);sky.addColorStop(0,"#eaf6ff");sky.addColorStop(1,"#fff5dc");
-    c.fillStyle=sky;c.fillRect(0,0,w,h);
-    c.fillStyle="#d8f2a4";c.fillRect(0,ground,w,h-ground);
-    c.fillStyle="#78bb42";c.fillRect(0,ground,w,7);
-    c.fillStyle="#fff";c.font="bold 15px sans-serif";c.textAlign="left";c.fillText("¡DESAFÍOS LOCOS!",18,26);
-  }
-
-  // Juego 1: Corre y Brinca con el fondo fotográfico del repositorio.
   const runnerArt = {};
   const runnerAssets = {
     clown: "PAYASO%20CORRIENDO.png",
@@ -677,60 +655,5 @@ startGame();
   });
   runner.canvas.addEventListener("pointerdown",jump);
   window.addEventListener("keydown",e=>{if(["ArrowUp"," "].includes(e.key)&&runner.running){e.preventDefault();jump();}});
-  // Juego 2: atrapar regalos/estrellas y esquivar bombas con el mismo personaje.
-  let catchState={x:365,items:[],spawn:0,keys:{left:false,right:false},over:false};
-  function drawCatch(){
-    const g=catcher;scene(g,250);const c=g.ctx;
-    catchState.items.forEach(o=>{c.font="30px sans-serif";c.textAlign="center";c.fillText(o.type==="bomb"?"💣":o.type==="star"?"⭐":"🎁",o.x,o.y)});
-    drawCharacter(c,catchState.x,184,66,66);
-    if(catchState.exploded){
-      const cx=catchState.x+33,cy=216;
-      c.save();c.translate(cx,cy);
-      c.fillStyle="rgba(255,75,20,.88)";c.beginPath();
-      for(let i=0;i<20;i++){const a=i*Math.PI/10,r=i%2===0?66:39;c.lineTo(Math.cos(a)*r,Math.sin(a)*r)}
-      c.closePath();c.fill();
-      c.fillStyle="#ffd447";c.beginPath();c.arc(0,0,31,0,Math.PI*2);c.fill();
-      c.font="bold 23px sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText("💥",0,1);
-      c.restore();
-      c.fillStyle="rgba(25,15,45,.78)";c.fillRect(235,65,330,62);
-      c.fillStyle="#fff";c.textAlign="center";c.textBaseline="middle";c.font="900 26px sans-serif";c.fillText("¡PAYASO EXPLOTADO!",400,88);
-      c.font="bold 17px sans-serif";c.fillText("¡PERDISTE! 💣",400,111);
-    }
-    c.fillStyle="#20234a";c.font="bold 15px sans-serif";c.textAlign="right";c.fillText("Atrapa premios, evita bombas",780,28);
-  }
-  function catcherTick(t){
-    if(!catcher.running)return;
-    const dt=Math.min(2,(t-catcher.last)/16.67||1);catcher.last=t;
-    if(catchState.keys.left)catchState.x-=6*dt;if(catchState.keys.right)catchState.x+=6*dt;
-    catchState.x=Math.max(0,Math.min(734,catchState.x));
-    catchState.spawn-=dt;
-    if(catchState.spawn<=0){const r=Math.random();catchState.items.push({x:25+Math.random()*750,y:-25,type:r<.18?"bomb":r<.48?"star":"gift"});catchState.spawn=34+Math.random()*24}
-    for(const o of catchState.items)o.y+=3.1*dt;
-    catchState.items=catchState.items.filter(o=>{
-      if(o.y>180&&o.y<248&&o.x>catchState.x-5&&o.x<catchState.x+72){
-        if(o.type==="bomb"){catcher.running=false;catchState.over=true;catchState.exploded=true;catcher.message.textContent="¡BOOM! El payasito explotó. ¡Perdiste! Presiona Volver a jugar para intentarlo otra vez.";document.getElementById("catchStart").textContent="▶ Volver a jugar";return false}
-        catcher.score+=o.type==="star"?3:1;catcher.scoreEl.textContent=catcher.score;return false;
-      }
-      return o.y<330;
-    });
-    drawCatch();
-    if(catcher.running)catcher.raf=requestAnimationFrame(catcherTick);
-  }
-  function resetCatch(){
-    cancelAnimationFrame(catcher.raf);catcher.running=false;catcher.score=0;catcher.scoreEl.textContent="0";
-    catchState={x:365,items:[],spawn:20,keys:{left:false,right:false},over:false};
-    catcher.message.textContent="Presiona Jugar y atrapa los premios. ¡Evita las bombas!";
-    document.getElementById("catchStart").textContent="▶ Jugar";drawCatch();
-  }
-  document.getElementById("catchStart").addEventListener("click",()=>{if(catchState.over)resetCatch();catcher.running=true;catcher.last=performance.now();catcher.message.textContent="¡A juntar premios!";catcher.raf=requestAnimationFrame(catcherTick);document.getElementById("catchStart").textContent="Jugando…"});
-  document.getElementById("catchReset").addEventListener("click",resetCatch);
-  function holdButton(id,key){const b=document.getElementById(id);b.addEventListener("pointerdown",e=>{e.preventDefault();catchState.keys[key]=true;b.setPointerCapture(e.pointerId)});["pointerup","pointercancel","lostpointercapture"].forEach(ev=>b.addEventListener(ev,()=>catchState.keys[key]=false))}
-  holdButton("catchLeft","left");holdButton("catchRight","right");
-  window.addEventListener("keydown",e=>{
-    if(["ArrowUp"," "].includes(e.key)&&runner.running){e.preventDefault();jump()}
-    if(e.key==="ArrowLeft")catchState.keys.left=true;
-    if(e.key==="ArrowRight")catchState.keys.right=true;
-  });
-  window.addEventListener("keyup",e=>{if(e.key==="ArrowLeft")catchState.keys.left=false;if(e.key==="ArrowRight")catchState.keys.right=false});
-  resetRunner();resetCatch();
+  resetRunner();
 })();
