@@ -155,19 +155,37 @@ function renderGallery() {
   if (!grid) return;
   const photos = CONFIG.photos;
   if (!photos.length) { grid.innerHTML = ""; return; }
-  const makePhotoSet = (copy = false) => photos.map((photo, index) => `
+  const makePhotoSet = () => photos.map((photo, index) => `
     <figure class="rollup-photo">
-      <img src="${encodeURI(photo)}" alt="Fotografía ${index + 1} de un evento de Desafíos Locos" loading="lazy" decoding="async">
+      <img data-src="${encodeURI(photo)}" alt="Fotografía ${index + 1} de un evento de Desafíos Locos" loading="lazy" decoding="async">
       <figcaption>Desafíos Locos en vivo</figcaption>
     </figure>`).join("");
   grid.innerHTML = `
     <div class="photo-rollup" aria-label="Galería de fotografías de Desafíos Locos">
       <div class="photo-rollup-track">
         <div class="photo-rollup-set">${makePhotoSet()}</div>
-        <div class="photo-rollup-set" aria-hidden="true">${makePhotoSet(true)}</div>
+        <div class="photo-rollup-set" aria-hidden="true">${makePhotoSet()}</div>
       </div>
     </div>`;
+
+  // Solicita cada foto solo cuando se acerca a la parte visible de la galería.
+  const pendingImages = grid.querySelectorAll("img[data-src]");
+  if ("IntersectionObserver" in window) {
+    const photoObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        const img = entry.target;
+        img.src = img.dataset.src;
+        img.removeAttribute("data-src");
+        photoObserver.unobserve(img);
+      });
+    }, { rootMargin: "250px 250px" });
+    pendingImages.forEach(img => photoObserver.observe(img));
+  } else {
+    pendingImages.forEach(img => { img.src = img.dataset.src; img.removeAttribute("data-src"); });
+  }
 }
+
 function renderVideos() {
   const grid = $("#videoGrid");
   if (!grid) return;
