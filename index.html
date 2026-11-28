@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Fredoka:wght@500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Fredoka:wght@500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="styles.css?v=movil-ligero-1">
+  <link rel="stylesheet" href="styles.css?v=datos-moviles-4">
 </head>
 <body>
 
@@ -23,7 +23,7 @@
       <a href="#inicio">Inicio</a><a href="#quienes-somos" id="openAbout">¿Quiénes somos?</a><a href="#galeria">Fotos</a><a href="#videos">Videos</a><a href="#juegos">Juegos</a><a href="#opiniones">Reseñas</a>
     </nav>
       <section class="music-player" id="musicPlayer" aria-label="Música de Desafíos Locos">
-      <audio id="siteMusic" preload="metadata"></audio>
+      <audio id="siteMusic" preload="none"></audio>
       <button type="button" id="musicPrev" class="music-track-button" aria-label="Canción anterior">|◀</button>
       <button type="button" id="musicToggle" class="music-toggle" aria-label="Reproducir música">▶</button>
       <button type="button" id="musicNext" class="music-track-button" aria-label="Canción siguiente">▶|</button>
@@ -226,23 +226,26 @@
         current = (index + tracks.length) % tracks.length;
         const track = tracks[current];
         audio.pause();
-        audio.src = track.file;
-        audio.load();
         title.textContent = track.title;
         playlist.value = String(current);
-        status.textContent = "Cargando canción...";
-        if (autoplay) {
-          try { await audio.play(); update(); }
-          catch (_) { status.textContent = "Toca ▶ para reproducir"; }
-        } else {
+        if (!autoplay) {
+          audio.removeAttribute("src");
+          status.textContent = "Presiona reproducir";
           toggle.textContent = "▶";
-          status.textContent = "Lista para reproducir";
+          return;
         }
+        audio.src = track.file;
+        status.textContent = "Cargando canción...";
+        try { await audio.play(); update(); }
+        catch (_) { status.textContent = "Toca ▶ para reproducir"; }
       }
       toggle.addEventListener("click", async () => {
         if (audio.paused) {
-          try { await audio.play(); update(); }
-          catch (_) { status.textContent = "No se pudo reproducir. Revisa tu conexión."; }
+          try {
+            if (!audio.getAttribute("src")) audio.src = tracks[current].file;
+            await audio.play();
+            update();
+          } catch (_) { status.textContent = "No se pudo reproducir. Revisa tu conexión."; }
         } else { audio.pause(); update(); }
       });
       prev.addEventListener("click", () => loadTrack(current - 1));
