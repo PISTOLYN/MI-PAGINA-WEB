@@ -178,7 +178,7 @@ function renderVideos() {
     <article class="video-card video-featured">
       <h3 class="video-featured-title">VIDEOS DE NUESTRO SHOW</h3>
       <div class="video-frame">
-        <video id="featuredShowVideo" controls autoplay muted playsinline preload="auto"></video>
+        <video id="featuredShowVideo" controls muted playsinline preload="none"></video>
         <button class="video-arrow video-prev" type="button" aria-label="Video anterior">❮</button>
         <button class="video-arrow video-next" type="button" aria-label="Video siguiente">❯</button>
       </div>
@@ -186,41 +186,30 @@ function renderVideos() {
     </article>`;
   const player = $("#featuredShowVideo");
   const caption = $("#featuredVideoCaption");
-  let autoMuted = true;
+  // No descargar ni reproducir videos al abrir la página.
+  // El video solo se solicita cuando el visitante pulsa Reproducir.
   player.muted = true;
-  // En datos móviles o redes lentas no descargamos ni reproducimos videos automáticamente.
-  const network = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-  const cellularOrSlow = Boolean(network && (
-    network.saveData ||
-    network.type === "cellular" ||
-    ["slow-2g", "2g", "3g"].includes(network.effectiveType)
-  ));
-  player.preload = cellularOrSlow ? "none" : "metadata";
+  player.preload = "none";
+  player.removeAttribute("autoplay");
   async function showVideo(index, autoplay = true) {
     current = (index + videos.length) % videos.length;
     player.pause();
+    player.removeAttribute("src");
     player.src = videos[current].file;
-    player.load();
+    player.preload = "none";
     caption.textContent = videos[current].title;
     if (!autoplay) return;
     try {
-      await player.play();            // con sonido, si el navegador lo permite
+      await player.play();
     } catch (error) {
-      player.muted = true;            // si no, arranca sin sonido (permitido siempre)
-      autoMuted = true;
-      try { await player.play(); } catch (e) {}
+      caption.textContent = videos[current].title + " — Toca reproducir para verlo";
     }
   }
-  // Si arrancó sin sonido, se activa en cuanto la persona toque o presione algo
-  const unmuteOnce = () => {
-    if (autoMuted) { player.muted = false; autoMuted = false; }
-    ["pointerdown", "keydown", "touchstart"].forEach(t => window.removeEventListener(t, unmuteOnce));
-  };
-  ["pointerdown", "keydown", "touchstart"].forEach(t => window.addEventListener(t, unmuteOnce, { passive: true }));
   grid.querySelector(".video-prev").addEventListener("click", () => showVideo(current - 1));
   grid.querySelector(".video-next").addEventListener("click", () => showVideo(current + 1));
-  player.addEventListener("ended", () => showVideo(current + 1)); // pasa al siguiente y vuelve al primero
-  showVideo(0, !cellularOrSlow);
+  player.addEventListener("play", () => { player.preload = "metadata"; });
+  player.addEventListener("ended", () => showVideo(current + 1));
+  showVideo(0, false);
 }
 
 function renderSocial() {
